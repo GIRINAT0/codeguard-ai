@@ -1,0 +1,28 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "CodeGuard AI: Run Web Server",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "app.server",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "CodeGuard AI: Train ML Model",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "ml.train_model",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "CodeGuard AI: Run Unit Tests",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "unittest",
+      "args": ["discover", "-s", "tests", "-v"],
+      "console": "integratedTerminal"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "1. Setup Lab Environment (.venv + pip install)",
+      "type": "shell",
+      "command": "powershell -ExecutionPolicy Bypass -File .\\setup_lab.ps1",
+      "problemMatcher": []
+    },
+    {
+      "label": "2. Train ML Classifier",
+      "type": "shell",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe -m ml.train_model",
+      "problemMatcher": []
+    },
+    {
+      "label": "3. Run All Tests",
+      "type": "shell",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe -m unittest discover -s tests -v",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "4. Start CodeGuard AI Server (http://127.0.0.1:8000)",
+      "type": "shell",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe -u -m app.server",
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ]
+}
