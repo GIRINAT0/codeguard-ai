@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeGuard AI — Intelligent Code Review System</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --clean: #10b981;
+      --suspicious: #f59e0b;
+      --buggy: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      padding: 18px 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(17, 24, 39, 0.9);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      display: grid; place-items: center; font-weight: 800; color: #0b1120;
+    }
+    .subtitle { font-size: 13px; color: var(--muted); }
+    main {
+      max-width: 1280px;
+      margin: 24px auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 20px;
+    }
+    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px;
+    }
+    select, button {
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.primary {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border: none;
+      font-weight: 600;
+      margin-left: auto;
+      padding: 9px 18px;
+    }
+    button:hover { opacity: 0.92; }
+    textarea {
+      width: 100%;
+      min-height: 330px;
+      background: #020617;
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 13px;
+      resize: vertical;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--panel-2);
+      border-radius: 10px;
+      padding: 12px;
+      border: 1px solid var(--border);
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .kpi-val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge-clean { background: rgba(16,185,129,0.2); color: var(--clean); }
+    .badge-suspicious { background: rgba(245,158,11,0.2); color: var(--suspicious); }
+    .badge-buggy { background: rgba(239,68,68,0.2); color: var(--buggy); }
+    .sev-High { color: var(--buggy); font-weight: 700; }
+    .sev-Medium { color: var(--suspicious); font-weight: 700; }
+    .sev-Low { color: var(--accent); font-weight: 700; }
+    .issue-item {
+      background: var(--panel-2);
+      border-left: 3px solid var(--accent);
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .issue-item.High { border-left-color: var(--buggy); }
+    .issue-item.Medium { border-left-color: var(--suspicious); }
+    .section-title { font-size: 14px; font-weight: 700; margin: 14px 0 8px; color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); }
+    .history-wrap { grid-column: 1 / -1; }
+    .pill-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .pill { background: #0f172a; border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">CG</div>
+      <div>
+        <div style="font-weight: 700; font-size: 17px;">CodeGuard AI</div>
+        <div class="subtitle">ML + Static AST + RAG Intelligent Code Review System</div>
+      </div>
+    </div>
+    <div class="subtitle" id="llmMode">Mode: Ready</div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="toolbar">
+        <select id="language">
+          <option value="python">Python</option>
+          <option value="java">Java</option>
+          <option value="javascript">JavaScript</option>
+        </select>
+        <button type="button" onclick="loadSample('buggy')">Buggy Sample</button>
+        <button type="button" onclick="loadSample('suspicious')">Suspicious Sample</button>
+        <button type="button" onclick="loadSample('clean')">Clean Sample</button>
+        <button type="button" class="primary" onclick="analyzeCode()">Analyze Code</button>
+      </div>
+      <textarea id="codeInput" spellcheck="false"></textarea>
+    </section>
+
+    <section class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div style="font-weight:700; font-size:16px;">Review Report</div>
+        <span id="classBadge" class="badge badge-clean">READY</span>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-label">Quality Score</div><div class="kpi-val" id="scoreVal">--</div></div>
+        <div class="kpi"><div class="kpi-label">Complexity</div><div class="kpi-val" id="compVal">--</div></div>
+        <div class="kpi"><div class="kpi-label">Maintainability</div><div class="kpi-val" id="maintVal">--</div></div>
+        <div class="kpi"><div class="kpi-label">Issues</div><div class="kpi-val" id="issueVal">--</div></div>
+      </div>
+
+      <div id="summaryBox" style="font-size:13px; color:#cbd5e1; margin-bottom:10px;">
+        Click <strong>Analyze Code</strong> to classify the snippet and generate recommendations.
+      </div>
+
+      <div class="section-title">Detected Issues</div>
+      <div id="issuesList"></div>
+
+      <div class="section-title">RAG Cited Coding Standards</div>
+      <div id="standardsList" class="pill-list"></div>
+    </section>
+
+    <section class="card history-wrap">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <div style="font-weight:700; font-size:15px;">Recent Scan History (Database Log)</div>
+        <button type="button" onclick="loadHistory()">Refresh</button>
+      </div>
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Language</th><th>Class</th><th>Score</th><th>Complexity</th><th>Issues</th><th>Summary</th></tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const SAMPLES = {
+      python: {
+        buggy: `import sqlite3
+
+def get_user(user_input):
+    unused_debug_flag = True
+    conn = sqlite3.connect("users.db")
+    query = f"SELECT * FROM users WHERE name = '{user_input}'"
+    result = eval(user_input)
+    return conn.execute(query).fetchall(), result`,
+        suspicious: `def process_scores(items):
+    unused_temp = 0
+    total = 0
+    for item in items:
+        if item > 0:
+            if item < 100:
+                total += item
+                total += item
+    return total`,
+        clean: `def calculate_average(numbers: list[float]) -> float:
+    """Return the arithmetic mean of a non-empty list of numbers."""
+    if not numbers:
+        raise ValueError("numbers cannot be empty")
+    return sum(numbers) / len(numbers)`
+      },
+      java: {
+        buggy: `public class UserRepo {
+    public void run(String userId) throws Exception {
+        int unusedCount = 0;
+        String sql = "SELECT * FROM users WHERE id = " + userId;
+        Runtime.getRuntime().exec("cmd /c " + userId);
+        System.out.println(sql);
+    }
+}`,
+        suspicious: `public class Calc {
+    public int score(int x) {
+        int unusedFlag = 1;
+        if (x > 10 && x < 50) {
+            return x + 1;
+        }
+        return x;
+    }
+}`,
+        clean: `public class MathUtils {
+    public int add(int left, int right) {
+        return left + right;
+    }
+}`
+      },
+      javascript: {
+        buggy: `function renderComment(userText) {
+  var unusedVal = 42;
+  document.getElementById("box").innerHTML = userText;
+  return eval(userText);
+}`,
+        suspicious: `function checkItems(arr) {
+  let unusedFlag = false;
+  if (arr.length == 0) {
+    return 0;
+  }
+  return arr.length;
+}`,
+        clean: `export function sumValues(values) {
+  return values.reduce((acc, item) => acc + item, 0);
+}`
+      }
+    };
+
+    function loadSample(kind) {
+      const lang = document.getElementById("language").value;
+      document.getElementById("codeInput").value = SAMPLES[lang][kind];
+    }
+
+    async function analyzeCode() {
+      const language = document.getElementById("language").value;
+      const code = document.getElementById("codeInput").value;
+      const res = await fetch("/api/review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ language, code })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || "Failed to analyze code");
+        return;
+      }
+
+      const badge = document.getElementById("classBadge");
+      badge.textContent = data.classification.toUpperCase();
+      badge.className = "badge badge-" + data.classification;
+
+      document.getElementById("scoreVal").textContent = data.quality_score + "/100";
+      document.getElementById("compVal").textContent = data.metrics.cyclomatic_complexity;
+      document.getElementById("maintVal").textContent = data.metrics.maintainability_index;
+      document.getElementById("issueVal").textContent = data.issues.length;
+      document.getElementById("summaryBox").textContent = data.rag_review.summary;
+      document.getElementById("llmMode").textContent = "Mode: " + data.rag_review.llm_mode;
+
+      const issuesEl = document.getElementById("issuesList");
+      issuesEl.innerHTML = data.issues.length
+        ? data.issues.map(i => `
+            <div class="issue-item ${i.severity}">
+              <div><span class="sev-${i.severity}">[${i.severity}]</span> Line ${i.line}: ${i.message}</div>
+              <div style="color:#94a3b8; margin-top:4px;">Fix: ${i.recommendation}</div>
+            </div>`).join("")
+        : `<div class="issue-item">No issues detected! Code looks clean.</div>`;
+
+      const stdEl = document.getElementById("standardsList");
+      stdEl.innerHTML = (data.rag_review.cited_standards || [])
+        .map(s => `<span class="pill">${s}</span>`).join("");
+
+      loadHistory();
+    }
+
+    async function loadHistory() {
+      const res = await fetch("/api/history");
+      const data = await res.json();
+      const body = document.getElementById("historyBody");
+      body.innerHTML = (data.items || []).map(item => `
+        <tr>
+          <td>#${item.id}</td>
+          <td>${item.language}</td>
+          <td><span class="badge badge-${item.classification}">${item.classification}</span></td>
+          <td>${item.quality_score}/100</td>
+          <td>${item.cyclomatic_complexity}</td>
+          <td>${item.issue_count}</td>
+          <td>${item.summary}</td>
+        </tr>`).join("");
+    }
+
+    loadSample("buggy");
+    loadHistory();
+  </script>
+</body>
+</html>
