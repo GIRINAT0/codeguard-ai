@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "codeguard-ai": {
+      "command": "python",
+      "args": ["-m", "app.mcp_server"],
+      "cwd": "C:/Users/mohan/.gemini/antigravity/scratch/codeguard-ai"
+    }
+  }
+}
